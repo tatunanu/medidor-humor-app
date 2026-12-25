@@ -69,7 +69,15 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (!Store.buzzing(this)) Scheduler.schedule(this)
+        if (Store.buzzing(this)) {
+            try {
+                startForegroundService(Intent(this, BuzzService::class.java))
+            } catch (e: Exception) {
+                Store.setError(this, "abrir: " + e.javaClass.simpleName + " " + (e.message ?: ""))
+            }
+        } else {
+            Scheduler.schedule(this)
+        }
         refresh()
     }
 
@@ -309,6 +317,7 @@ class MainActivity : Activity() {
 
     private fun stopBuzz() {
         Store.setBuzzing(this, false)
+        Store.setError(this, "")
         stopService(Intent(this, BuzzService::class.java))
         getSystemService(NotificationManager::class.java).cancel(Notif.ID)
     }
@@ -330,6 +339,8 @@ class MainActivity : Activity() {
                 else "Próximo lembrete: " + SimpleDateFormat("dd/MM 'às' HH:mm", br).format(Date(n))
             }
         }
+        val err = Store.error(this)
+        if (err.isNotEmpty()) status.text = status.text.toString() + "\n\nÚltimo erro: " + err
         status.setTextColor(if (buzzing) Color.parseColor("#BF3F38") else gray)
 
         extras.removeAllViews()

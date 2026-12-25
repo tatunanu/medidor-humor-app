@@ -10,6 +10,7 @@ import android.content.Intent
 object Notif {
     const val CH = "lembrete"
     const val ID = 7
+    const val CH2 = "lembrete-vibra"
 
     fun channel(c: Context) {
         val nm = c.getSystemService(NotificationManager::class.java)
@@ -18,6 +19,12 @@ object Notif {
         ch.setSound(null, null)
         ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         nm.createNotificationChannel(ch)
+        // backup channel that vibrates by itself, used if the service can't start
+        val ch2 = NotificationChannel(CH2, "Hora de registrar (reserva)", NotificationManager.IMPORTANCE_HIGH)
+        ch2.enableVibration(true)
+        ch2.vibrationPattern = longArrayOf(0, 800, 300, 800, 300, 800)
+        ch2.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        nm.createNotificationChannel(ch2)
     }
 
     fun openPi(c: Context): PendingIntent =
@@ -36,6 +43,16 @@ object Notif {
             .setContentIntent(openPi(c))
             .setFullScreenIntent(openPi(c), true)
             .setOngoing(true)
+            .setCategory(Notification.CATEGORY_ALARM)
+            .build()
+
+    fun nag(c: Context): Notification =
+        Notification.Builder(c, CH2)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle("Hora de registrar o humor")
+            .setContentText("Vai continuar vibrando a cada minuto até você salvar um registro.")
+            .setContentIntent(openPi(c))
+            .setFullScreenIntent(openPi(c), true)
             .setCategory(Notification.CATEGORY_ALARM)
             .build()
 }

@@ -70,4 +70,6 @@ object Store {
     fun setNext(c: Context, v: Long) = prefs(c).edit().putLong("next", v).apply()
     fun buzzing(c: Context) = prefs(c).getBoolean("buzzing", false)
     fun setBuzzing(c: Context, v: Boolean) = prefs(c).edit().putBoolean("buzzing", v).commit()
+    fun error(c: Context) = prefs(c).getString("error", "") ?: ""
+    fun setError(c: Context, v: String) = prefs(c).edit().putString("error", v).apply()
 }

@@ -12,8 +12,13 @@ class AlarmReceiver : BroadcastReceiver() {
         try {
             c.startForegroundService(Intent(c, BuzzService::class.java))
         } catch (e: Exception) {
+            // The phone did not let the service start: keep nagging with a vibrating notification every minute.
+            Store.setError(c, "iniciar: " + e.javaClass.simpleName + " " + (e.message ?: ""))
             Notif.channel(c)
-            c.getSystemService(NotificationManager::class.java).notify(Notif.ID, Notif.buzz(c))
+            val nm = c.getSystemService(NotificationManager::class.java)
+            nm.cancel(Notif.ID)
+            nm.notify(Notif.ID, Notif.nag(c))
+            Scheduler.testIn(c, 60_000L)
         }
     }
 }
@@ -24,7 +29,7 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 c.startForegroundService(Intent(c, BuzzService::class.java))
             } catch (e: Exception) {
-                Scheduler.schedule(c)
+                Scheduler.testIn(c, 30_000L)
             }
         } else {
             Scheduler.schedule(c)
