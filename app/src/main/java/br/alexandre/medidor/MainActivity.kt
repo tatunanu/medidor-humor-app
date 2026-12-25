@@ -157,9 +157,20 @@ class MainActivity : Activity() {
         root.addView(row("Termina às (hora)", spinner((0..23).toList(), Store.endHour(this)) { v ->
             Store.setEndHour(this, v); afterSettings()
         }))
+        root.addView(TextView(this).apply {
+            text = "Toca nos horários cheios do relógio: com 15 minutos, às :00, :15, :30 e :45."
+            textSize = 13f
+            setTextColor(gray)
+        })
         extras = LinearLayout(this)
         extras.orientation = LinearLayout.VERTICAL
         root.addView(extras)
+        root.addView(plainButton("Testar: vibrar daqui a 10 segundos") {
+            Store.setEnabled(this, true)
+            Scheduler.testIn(this, 10_000L)
+            Toast.makeText(this, "Bloqueie a tela e espere 10 segundos. Para parar, salve um registro.", Toast.LENGTH_LONG).show()
+            refresh()
+        })
 
         root.addView(section("Histórico"))
         root.addView(plainButton("Exportar registros (CSV)") { export() })

@@ -37,7 +37,21 @@ object Scheduler {
         }
     }
 
-    // Next reminder = last entry + interval, inside the active hours.
+    // First clock slot strictly after `from`: with 15 min, the next :00, :15, :30 or :45.
+    private fun nextSlot(c: Context, from: Long): Long {
+        val iv = Store.interval(c)
+        val cal = Calendar.getInstance()
+        cal.timeInMillis = from
+        val m = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val next = (m / iv + 1) * iv
+        return cal.timeInMillis + next * 60_000L
+    }
+
+    // Next reminder = next fixed clock slot, inside the active hours.
     fun schedule(c: Context) {
         val am = c.getSystemService(AlarmManager::class.java)
         val pi = alarmPi(c)
@@ -47,9 +61,16 @@ object Scheduler {
             return
         }
         val now = System.currentTimeMillis()
-        val last = Store.entries(c).lastOrNull()?.ts ?: now
-        var t = window(c, last + Store.interval(c) * 60_000L)
-        if (t <= now) t = window(c, now + 5_000L)
+        val t = window(c, nextSlot(c, now))
+        set(c, t)
+    }
+
+    // For testing: ring once in a few seconds.
+    fun testIn(c: Context, ms: Long) = set(c, System.currentTimeMillis() + ms)
+
+    private fun set(c: Context, t: Long) {
+        val am = c.getSystemService(AlarmManager::class.java)
+        val pi = alarmPi(c)
         val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
         if (exact) {
             am.setAlarmClock(AlarmManager.AlarmClockInfo(t, Notif.openPi(c)), pi)
