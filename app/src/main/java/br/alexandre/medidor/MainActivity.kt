@@ -154,6 +154,12 @@ class MainActivity : Activity() {
         root.addView(todayInfo)
         chart = TodayChart(this)
         root.addView(chart)
+        root.addView(TextView(this).apply {
+            text = "Pinça para aproximar (de lado ou para cima), arraste para mover e toque duas vezes para voltar."
+            textSize = 12f
+            setTextColor(gray)
+            setPadding(0, dp(4), 0, 0)
+        })
 
         root.addView(section("Lembretes"))
         root.addView(Switch(this).apply {
