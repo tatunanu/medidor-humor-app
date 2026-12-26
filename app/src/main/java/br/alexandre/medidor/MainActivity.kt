@@ -48,6 +48,8 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var extras: LinearLayout
     private lateinit var hist: LinearLayout
+    private lateinit var chart: TodayChart
+    private lateinit var todayInfo: TextView
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -142,6 +144,16 @@ class MainActivity : Activity() {
             setTextColor(gray)
             setPadding(0, dp(8), 0, 0)
         })
+
+        root.addView(section("Hoje"))
+        todayInfo = TextView(this).apply {
+            textSize = 14f
+            setTextColor(gray)
+            setPadding(0, 0, 0, dp(6))
+        }
+        root.addView(todayInfo)
+        chart = TodayChart(this)
+        root.addView(chart)
 
         root.addView(section("Lembretes"))
         root.addView(Switch(this).apply {
@@ -368,6 +380,16 @@ class MainActivity : Activity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
             })
         }
+
+        val now = System.currentTimeMillis()
+        val today = Store.entries(this).filter { sameDay(it.ts, now) }
+        chart.startHour = Store.startHour(this)
+        chart.endHour = Store.endHour(this)
+        chart.points = today.map { Pair(it.ts, it.score) }
+        todayInfo.text = if (today.isEmpty()) "Seus registros de hoje aparecem aqui."
+        else today.size.toString() + (if (today.size == 1) " registro" else " registros") +
+            " · média " + fmt(today.map { it.score }.average()) +
+            " · de " + fmt(today.minOf { it.score }) + " a " + fmt(today.maxOf { it.score })
 
         hist.removeAllViews()
         val es = Store.entries(this).reversed().take(50)
