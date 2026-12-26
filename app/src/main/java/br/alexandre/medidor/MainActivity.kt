@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private val chipViews = HashMap<String, MutableList<TextView>>()
     private lateinit var scoreEt: EditText
     private lateinit var noteEt: EditText
+    private lateinit var deltaTv: TextView
     private lateinit var status: TextView
     private lateinit var extras: LinearLayout
     private lateinit var hist: LinearLayout
@@ -114,6 +115,17 @@ class MainActivity : Activity() {
             setTextColor(ink)
         }
         root.addView(scoreEt)
+        deltaTv = TextView(this).apply {
+            textSize = 15f
+            setTextColor(gray)
+            setPadding(dp(4), dp(2), 0, 0)
+        }
+        root.addView(deltaTv)
+        scoreEt.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: android.text.Editable?) { showDelta() }
+        })
 
         FACTORS.forEach { (key, lab, opts) ->
             root.addView(label(lab))
@@ -139,7 +151,7 @@ class MainActivity : Activity() {
         }
         root.addView(saveBtn, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(18) })
         root.addView(TextView(this).apply {
-            text = "A nota e as opções já vêm preenchidas com o último registro. Mude só o que estiver diferente."
+            text = "As opções já vêm preenchidas com o último registro. A nota começa em branco: dê a sua do zero e veja embaixo dela a comparação com a anterior."
             textSize = 13f
             setTextColor(gray)
             setPadding(0, dp(8), 0, 0)
@@ -314,7 +326,32 @@ class MainActivity : Activity() {
         sel.clear()
         last.f.forEach { (k, v) -> if (FACTORS.any { it.first == k }) sel[k] = v }
         chipViews.keys.forEach { paintChips(it) }
-        scoreEt.setText(fmt(last.score))
+    }
+
+    private fun parseScore(): Double? {
+        val s = scoreEt.text.toString().trim().replace(',', '.')
+        if (!Regex("^\\d{1,2}(\\.\\d{1,4})?$").matches(s)) return null
+        val v = s.toDouble()
+        return if (v in 0.0..10.0) v else null
+    }
+
+    // After you type, shows how the new score compares with the last one.
+    private fun showDelta() {
+        val last = Store.entries(this).lastOrNull()
+        if (last == null) { deltaTv.text = ""; return }
+        val ref = fmt(last.score) + " às " + SimpleDateFormat("HH:mm", br).format(Date(last.ts))
+        val v = parseScore()
+        if (v == null) {
+            deltaTv.text = "Dê a nota para ver a comparação com o último registro."
+            deltaTv.setTextColor(gray)
+            return
+        }
+        val d = Math.round((v - last.score) * 10000) / 10000.0
+        when {
+            d > 0 -> { deltaTv.text = "↑ +" + fmt(d) + " desde o último (" + ref + ")"; deltaTv.setTextColor(Color.parseColor("#1D8566")) }
+            d < 0 -> { deltaTv.text = "↓ −" + fmt(-d) + " desde o último (" + ref + ")"; deltaTv.setTextColor(Color.parseColor("#BF3F38")) }
+            else -> { deltaTv.text = "= igual ao último (" + ref + ")"; deltaTv.setTextColor(gray) }
+        }
     }
 
     private fun save() {
@@ -327,6 +364,7 @@ class MainActivity : Activity() {
         }
         Store.add(this, Entry(System.currentTimeMillis(), v, HashMap(sel), noteEt.text.toString().trim()))
         noteEt.setText("")
+        scoreEt.setText("")
         stopBuzz()
         Scheduler.schedule(this)
         Toast.makeText(this, "Registro salvo: " + fmt(v), Toast.LENGTH_SHORT).show()
@@ -347,6 +385,7 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val buzzing = Store.buzzing(this)
+        showDelta()
         status.text = when {
             buzzing -> "Vibrando: salve um registro para parar."
             !Store.enabled(this) -> "Lembretes desligados."
