@@ -65,7 +65,11 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         Notif.channel(this)
-        Store.setEnabled(this, true) // reminders are always on
+        // reminders are always on, at fixed times: every 15 min, 6h to 22h
+        Store.setEnabled(this, true)
+        Store.setInterval(this, 15)
+        Store.setStartHour(this, 6)
+        Store.setEndHour(this, 22)
         setContentView(build())
         prefill()
     }
@@ -174,17 +178,8 @@ class MainActivity : Activity() {
         })
 
         root.addView(section("Lembretes"))
-        root.addView(row("A cada (minutos)", spinner(listOf(10, 15, 20, 30, 60), Store.interval(this)) { v ->
-            Store.setInterval(this, v); afterSettings()
-        }))
-        root.addView(row("Começa às (hora)", spinner((0..23).toList(), Store.startHour(this)) { v ->
-            Store.setStartHour(this, v); afterSettings()
-        }))
-        root.addView(row("Termina às (hora)", spinner((0..23).toList(), Store.endHour(this)) { v ->
-            Store.setEndHour(this, v); afterSettings()
-        }))
         root.addView(TextView(this).apply {
-            text = "Toca nos horários cheios do relógio: com 15 minutos, às :00, :15, :30 e :45."
+            text = "Toca a cada 15 minutos, nos horários cheios do relógio (:00, :15, :30 e :45), das 6h às 22h."
             textSize = 13f
             setTextColor(gray)
         })
