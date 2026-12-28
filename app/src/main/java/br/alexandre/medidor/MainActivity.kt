@@ -27,7 +27,6 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import java.text.SimpleDateFormat
@@ -66,6 +65,7 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         Notif.channel(this)
+        Store.setEnabled(this, true) // reminders are always on
         setContentView(build())
         prefill()
     }
@@ -174,18 +174,6 @@ class MainActivity : Activity() {
         })
 
         root.addView(section("Lembretes"))
-        root.addView(Switch(this).apply {
-            text = "Lembretes ligados"
-            textSize = 16f
-            setTextColor(ink)
-            isChecked = Store.enabled(this@MainActivity)
-            setOnCheckedChangeListener { _, on ->
-                Store.setEnabled(this@MainActivity, on)
-                if (!on) stopBuzz()
-                Scheduler.schedule(this@MainActivity)
-                refresh()
-            }
-        })
         root.addView(row("A cada (minutos)", spinner(listOf(10, 15, 20, 30, 60), Store.interval(this)) { v ->
             Store.setInterval(this, v); afterSettings()
         }))
