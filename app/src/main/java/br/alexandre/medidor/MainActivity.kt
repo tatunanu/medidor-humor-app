@@ -131,11 +131,6 @@ class MainActivity : Activity() {
             override fun afterTextChanged(e: android.text.Editable?) { showDelta() }
         })
 
-        FACTORS.forEach { (key, lab, opts) ->
-            root.addView(label(lab))
-            root.addView(chips(key, opts))
-        }
-
         root.addView(label("Nota escrita (opcional)"))
         noteEt = EditText(this).apply {
             hint = "Ex.: depois da reunião"
@@ -160,6 +155,11 @@ class MainActivity : Activity() {
             setTextColor(gray)
             setPadding(0, dp(8), 0, 0)
         })
+
+        FACTORS.forEach { (key, lab, opts) ->
+            root.addView(label(lab))
+            root.addView(chips(key, opts))
+        }
 
         root.addView(section("Hoje"))
         todayInfo = TextView(this).apply {
